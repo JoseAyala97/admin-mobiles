@@ -1,0 +1,4 @@
+interface:
+  display_name: "Clean Architecture Go + TypeScript"
+  short_description: "Aplicar Clean Architecture en Go y TypeScript"
+  default_prompt: "Usa $apply-clean-architecture para diseñar o refactorizar esta feature respetando Clean Architecture."

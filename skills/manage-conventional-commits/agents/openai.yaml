@@ -1,0 +1,4 @@
+interface:
+  display_name: "Conventional Commits"
+  short_description: "Crea commits Git trazables y consistentes"
+  default_prompt: "Usa $manage-conventional-commits para revisar mis cambios y crear commits convencionales listos para GitHub."
