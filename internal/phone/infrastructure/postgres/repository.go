@@ -5,10 +5,10 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/josea/admin-mobiles/internal/phone/domain"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/josea/admin-mobiles/internal/phone/domain"
 )
 
 type Repository struct{ pool *pgxpool.Pool }
@@ -34,7 +34,7 @@ func (r *Repository) Create(ctx context.Context, in domain.Input) (domain.Phone,
 }
 
 func (r *Repository) List(ctx context.Context, f domain.Filter) (domain.Page, error) {
-	where := `WHERE ($1 = '' OR brand ILIKE '%' || $1 || '%' OR model ILIKE '%' || $1 || '%' OR imei ILIKE '%' || $1 || '%') AND ($2 = '' OR status = $2)`
+	where := `WHERE ($1 = '' OR brand ILIKE '%' || $1 || '%' OR model ILIKE '%' || $1 || '%' OR imei ILIKE '%' || $1 || '%') AND ($2 = '' OR status = NULLIF($2, '')::phone_status)`
 	var total int
 	if err := r.pool.QueryRow(ctx, `SELECT count(*) FROM phones `+where, f.Search, f.Status).Scan(&total); err != nil {
 		return domain.Page{}, err
