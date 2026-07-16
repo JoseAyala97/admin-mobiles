@@ -1,0 +1,2 @@
+DROP TABLE IF EXISTS phones;
+DROP TYPE IF EXISTS phone_status;
