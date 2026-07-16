@@ -1,0 +1,4 @@
+interface:
+  display_name: "Conventional Branches"
+  short_description: "Gestiona ramas Git y GitHub de forma consistente"
+  default_prompt: "Usa $manage-conventional-branches para crear y publicar una rama con un nombre convencional."
