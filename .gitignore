@@ -1,0 +1,11 @@
+.env
+.env.local
+bin/
+coverage/
+node_modules/
+dist/
+*.log
+.idea/
+.vscode/
+.DS_Store
+
