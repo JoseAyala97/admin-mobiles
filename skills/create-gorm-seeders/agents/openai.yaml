@@ -1,0 +1,4 @@
+interface:
+  display_name: "Seeders Go con GORM"
+  short_description: "Crea seeders GORM seguros e idempotentes"
+  default_prompt: "Usa $create-gorm-seeders para diseñar o implementar seeders idempotentes en Go con GORM y datos configurables."
