@@ -1,6 +1,8 @@
 # Admin Mobiles
 
-Aplicación responsive para administrar inventario de celulares. El MVP permite registrar, buscar, filtrar y eliminar equipos, controlando IMEI, precios y estado.
+Aplicación responsive para administrar inventario de celulares. El MVP permite registrar ingresos, buscar equipos y registrar retiros sin eliminar el IMEI ni su historial.
+
+El dashboard obtiene el inventario actual, los equipos retirados, su valor y los últimos movimientos desde `GET /api/v1/dashboard`.
 
 ## Stack
 
@@ -29,6 +31,16 @@ npm install
 npm run dev
 ```
 
+El servicio `migrate` aplica en orden las migraciones pendientes antes de iniciar la API. También reconoce volúmenes creados por versiones anteriores, por lo que no es necesario eliminar datos ni ejecutar SQL manualmente.
+
+## Flujo del inventario
+
+- `POST /api/v1/phones` registra el equipo y un movimiento de ingreso.
+- `GET /api/v1/phones` permite buscar y filtrar equipos activos o retirados.
+- `POST /api/v1/phones/{id}/withdraw` marca el equipo como retirado y registra el motivo opcional.
+
+Los retiros no borran registros. El cambio de estado y el movimiento se guardan en una misma transacción para conservar la trazabilidad.
+
 ## Arquitectura
 
 ```text
@@ -55,5 +67,4 @@ Los commits siguen [Conventional Commits](https://www.conventionalcommits.org/):
 
 ## Próximos módulos previstos
 
-Usuarios y roles, proveedores, compras y ventas, historial de estados, reparaciones, auditoría, reportes y exportación. Cada módulo puede añadirse bajo `internal/<modulo>` manteniendo su propio dominio y casos de uso.
-
+Usuarios y roles, proveedores, compras y ventas, reparaciones, sucursales, reportes y exportación quedan fuera del MVP. Cada módulo futuro puede añadirse bajo `internal/<modulo>` manteniendo su propio dominio y casos de uso.

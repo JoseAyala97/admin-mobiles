@@ -11,10 +11,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/josea/admin-mobiles/internal/config"
 	"github.com/josea/admin-mobiles/internal/phone/application"
 	"github.com/josea/admin-mobiles/internal/phone/domain"
-	"github.com/jackc/pgx/v5/pgxpool"
 )
 
 type Server struct {
@@ -54,9 +54,17 @@ func (s *Server) routes() http.Handler {
 	mux.HandleFunc("GET /api/v1/phones", s.list)
 	mux.HandleFunc("POST /api/v1/phones", s.create)
 	mux.HandleFunc("GET /api/v1/phones/{id}", s.get)
-	mux.HandleFunc("PUT /api/v1/phones/{id}", s.update)
-	mux.HandleFunc("DELETE /api/v1/phones/{id}", s.delete)
+	mux.HandleFunc("POST /api/v1/phones/{id}/withdraw", s.withdraw)
+	mux.HandleFunc("GET /api/v1/dashboard", s.dashboard)
 	return s.recover(s.log(s.cors(mux)))
+}
+func (s *Server) dashboard(w http.ResponseWriter, r *http.Request) {
+	result, err := s.service.Dashboard(r.Context())
+	if err != nil {
+		s.internal(w, err)
+		return
+	}
+	write(w, http.StatusOK, result)
 }
 
 func (s *Server) health(w http.ResponseWriter, r *http.Request) {
@@ -78,11 +86,7 @@ func (s *Server) list(w http.ResponseWriter, r *http.Request) {
 	}
 	write(w, 200, result)
 }
-func (s *Server) create(w http.ResponseWriter, r *http.Request) { s.save(w, r, "", false) }
-func (s *Server) update(w http.ResponseWriter, r *http.Request) {
-	s.save(w, r, r.PathValue("id"), true)
-}
-func (s *Server) save(w http.ResponseWriter, r *http.Request, id string, updating bool) {
+func (s *Server) create(w http.ResponseWriter, r *http.Request) {
 	var input domain.Input
 	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
 	decoder.DisallowUnknownFields()
@@ -90,14 +94,7 @@ func (s *Server) save(w http.ResponseWriter, r *http.Request, id string, updatin
 		problem(w, 400, "Solicitud inválida", "El cuerpo JSON no es válido", nil)
 		return
 	}
-	var phone domain.Phone
-	var fields map[string]string
-	var err error
-	if updating {
-		phone, fields, err = s.service.Update(r.Context(), id, input)
-	} else {
-		phone, fields, err = s.service.Create(r.Context(), input)
-	}
+	phone, fields, err := s.service.Create(r.Context(), input)
 	if errors.Is(err, application.ErrValidation) {
 		problem(w, 422, "Datos inválidos", "Revisa los campos indicados", fields)
 		return
@@ -105,11 +102,7 @@ func (s *Server) save(w http.ResponseWriter, r *http.Request, id string, updatin
 	if !s.handleDomain(w, err) {
 		return
 	}
-	status := 200
-	if !updating {
-		status = 201
-	}
-	write(w, status, phone)
+	write(w, http.StatusCreated, phone)
 }
 func (s *Server) get(w http.ResponseWriter, r *http.Request) {
 	p, err := s.service.Get(r.Context(), r.PathValue("id"))
@@ -118,11 +111,23 @@ func (s *Server) get(w http.ResponseWriter, r *http.Request) {
 	}
 	write(w, 200, p)
 }
-func (s *Server) delete(w http.ResponseWriter, r *http.Request) {
-	if !s.handleDomain(w, s.service.Delete(r.Context(), r.PathValue("id"))) {
+func (s *Server) withdraw(w http.ResponseWriter, r *http.Request) {
+	var input domain.WithdrawalInput
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 1<<20))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&input); err != nil {
+		problem(w, 400, "Solicitud inválida", "El cuerpo JSON no es válido", nil)
 		return
 	}
-	w.WriteHeader(204)
+	phone, fields, err := s.service.Withdraw(r.Context(), r.PathValue("id"), input)
+	if errors.Is(err, application.ErrValidation) {
+		problem(w, 422, "Datos inválidos", "Revisa los campos indicados", fields)
+		return
+	}
+	if !s.handleDomain(w, err) {
+		return
+	}
+	write(w, http.StatusOK, phone)
 }
 func (s *Server) handleDomain(w http.ResponseWriter, err error) bool {
 	if err == nil {
@@ -134,6 +139,10 @@ func (s *Server) handleDomain(w http.ResponseWriter, err error) bool {
 	}
 	if errors.Is(err, domain.ErrConflict) {
 		problem(w, 409, "IMEI duplicado", "Ya existe un celular con ese IMEI", nil)
+		return false
+	}
+	if errors.Is(err, domain.ErrAlreadyWithdrawn) {
+		problem(w, 409, "Celular ya retirado", "El celular ya se encuentra fuera del inventario", nil)
 		return false
 	}
 	s.internal(w, err)
@@ -162,7 +171,7 @@ func (s *Server) cors(next http.Handler) http.Handler {
 			}
 		}
 		w.Header().Set("Access-Control-Allow-Headers", "Content-Type")
-		w.Header().Set("Access-Control-Allow-Methods", "GET,POST,PUT,DELETE,OPTIONS")
+		w.Header().Set("Access-Control-Allow-Methods", "GET,POST,OPTIONS")
 		if r.Method == http.MethodOptions {
 			w.WriteHeader(204)
 			return

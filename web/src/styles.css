@@ -5,3 +5,6 @@
 @media(max-width:500px){.mode-switch{display:none}.kpi-grid{grid-template-columns:1fr 1fr}.kpi{grid-template-columns:34px 1fr;gap:8px}.kpi-icon{width:34px;height:34px}.kpi-icon svg{width:18px}.kpi div strong{font-size:17px}.kpi div small{font-size:9px}.inventory-state{display:none}.content-grid{margin-top:10px}.global-search{max-width:none}.modal{padding:20px}.backdrop{padding:10px;align-items:end}}
 .spark{background:transparent}
 @media(max-width:1400px) and (min-width:801px){.kpi{grid-template-columns:44px minmax(0,1fr)}.kpi .spark{display:none}.dashboard{overflow-x:hidden}}
+.kpi{grid-template-columns:48px minmax(0,1fr)}
+.status-pill.withdrawn{background:#fff4dd;color:#dd8500;border-color:#f4dfb4}
+.form-actions>.primary{border:0;background:linear-gradient(135deg,#713de3,#5824c4);color:#fff}
